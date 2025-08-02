@@ -1,0 +1,82 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+ 
+local player = Players.LocalPlayer
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "SpeedRunGui"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+ 
+-- 🧩 Menu Panel
+local menuFrame = Instance.new("Frame")
+menuFrame.Size = UDim2.new(0, 220, 0, 100)
+menuFrame.Position = UDim2.new(0.5, -110, 0.7, 0)
+menuFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+menuFrame.AnchorPoint = Vector2.new(0.5, 0)
+menuFrame.Active = true
+menuFrame.Draggable = true -- ✅ Drag-enabled
+menuFrame.Parent = screenGui
+ 
+local uiCorner = Instance.new("UICorner")
+uiCorner.CornerRadius = UDim.new(0, 10)
+uiCorner.Parent = menuFrame
+ 
+-- 🕹️ Speed Toggle Button
+local runButton = Instance.new("TextButton")
+runButton.Size = UDim2.new(1, -20, 0, 40)
+runButton.Position = UDim2.new(0, 10, 0, 10)
+runButton.BackgroundColor3 = Color3.fromRGB(75, 75, 75)
+runButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+runButton.Font = Enum.Font.SourceSansBold
+runButton.TextSize = 20
+runButton.Text = "Enable Speed Run"
+runButton.Parent = menuFrame
+ 
+-- 🎽 Speed Run Animation Logic
+local isRunningEffectActive = false
+local runTrack = nil
+ 
+local function setupAnimation(character)
+	local humanoid = character:WaitForChild("Humanoid")
+ 
+	local runAnimation = Instance.new("Animation")
+	runAnimation.AnimationId = "rbxassetid://913376220" -- Replace with your animation
+	runTrack = humanoid:LoadAnimation(runAnimation)
+	runTrack.Priority = Enum.AnimationPriority.Action
+ 
+	humanoid.Running:Connect(function(speed)
+		if isRunningEffectActive and speed > 0 then
+			if not runTrack.IsPlaying then
+				runTrack:Play()
+				runTrack:AdjustSpeed(28)
+			end
+		else
+			if runTrack.IsPlaying then
+				runTrack:Stop()
+			end
+		end
+	end)
+end
+ 
+if player.Character then setupAnimation(player.Character) end
+player.CharacterAdded:Connect(setupAnimation)
+ 
+-- 🛠️ Toggle Run Button Logic
+runButton.MouseButton1Click:Connect(function()
+	local character = player.Character
+	if not character then return end
+	local humanoid = character:FindFirstChild("Humanoid")
+	if not humanoid then return end
+ 
+	isRunningEffectActive = not isRunningEffectActive
+	runButton.Text = isRunningEffectActive and "Disable Speed Run" or "Enable Speed Run"
+	humanoid.WalkSpeed = isRunningEffectActive and 4 or 16
+ 
+	if isRunningEffectActive and humanoid.MoveDirection.Magnitude > 0 then
+		runTrack:Play()
+		runTrack:AdjustSpeed(28)
+	elseif runTrack and runTrack.IsPlaying then
+		runTrack:Stop()
+	end
+end)
